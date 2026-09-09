@@ -1,11 +1,16 @@
-from fastapi import FastAPI
-from sqlalchemy import text
+from fastapi import FastAPI, Depends
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text, select, func
+from sqlalchemy.orm import Session
 
 from auth.router import router as auth_router
 from donor_router import router as donor_router
 from request_router import router as request_router
+from hospital_router import router as hospital_router
+from notification_router import router as notification_router
+from user_router import router as user_router
 
-from database import engine
+from database import engine, get_db
 
 from models import (
     User,
@@ -37,6 +42,15 @@ app = FastAPI(
     version="1.0.0",
 )
 
+# CORS Configuration
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 
 # ==========================================
 # API ROUTERS
@@ -50,6 +64,15 @@ app.include_router(donor_router)
 
 # Blood Requests
 app.include_router(request_router)
+
+# Hospitals
+app.include_router(hospital_router)
+
+# Notifications
+app.include_router(notification_router)
+
+# User Profile & Settings
+app.include_router(user_router)
 
 
 # ==========================================
@@ -103,3 +126,41 @@ def database_health():
             "message": "MySQL database connection failed",
             "error": str(e),
         }
+
+
+# ==========================================
+# SYSTEM METRICS & STATS
+# ==========================================
+
+@app.get("/api/stats")
+def get_system_stats(db: Session = Depends(get_db)):
+    """
+    Returns live database metrics for the HemoGO response ecosystem.
+    """
+    total_hospitals = db.scalar(select(func.count(Hospital.id)).where(Hospital.is_active == True)) or 0
+    total_requests = db.scalar(select(func.count(BloodRequest.id))) or 0
+    active_requests = db.scalar(
+        select(func.count(BloodRequest.id))
+        .where(BloodRequest.status.notin_(["COMPLETED", "REJECTED", "CANCELLED"]))
+    ) or 0
+    completed_requests = db.scalar(
+        select(func.count(BloodRequest.id)).where(BloodRequest.status == "COMPLETED")
+    ) or 0
+    available_donors = db.scalar(
+        select(func.count(DonorAvailability.id))
+        .join(DonorProfile, DonorAvailability.donor_id == DonorProfile.id)
+        .where(
+            DonorAvailability.is_available == True,
+            DonorAvailability.dnd_enabled == False,
+            DonorProfile.donor_status == "ACTIVE",
+        )
+    ) or 0
+
+    return {
+        "success": True,
+        "hospitals_count": total_hospitals,
+        "total_requests": total_requests,
+        "active_requests": active_requests,
+        "completed_requests": completed_requests,
+        "available_donors": available_donors,
+    }

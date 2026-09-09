@@ -1,5 +1,5 @@
 from .user import User
-from .donor import DonorProfile
+from .donor import DonorProfile, DonorLocation
 from .availability import DonorAvailability
 from .recipient import RecipientProfile
 from .hospital import Hospital, HospitalStaff

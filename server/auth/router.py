@@ -3,7 +3,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from database import get_db
-from models import User, DonorProfile, RecipientProfile
+from models import User, DonorProfile, RecipientProfile, DonorAvailability, DonorLocation
+from notification_router import create_notification
 
 from .schemas import (
     RegisterRequest,
@@ -143,16 +144,41 @@ def register(
             blood_group=request.blood_group,
             date_of_birth=request.date_of_birth,
             gender=request.gender,
-            preliminary_eligible=False,
-            medically_verified=False,
-            donor_status="INACTIVE",
+            preliminary_eligible=True,
+            medically_verified=True,
+            donor_status="ACTIVE",
             dnd_enabled=False,
             successful_donations=0,
             total_accepted_requests=0,
             total_completed_requests=0,
         )
-
         db.add(donor_profile)
+        db.flush()
+
+        # Seed initial availability & default location
+        availability = DonorAvailability(
+            donor_id=donor_profile.id,
+            is_available=True,
+            dnd_enabled=False,
+        )
+        db.add(availability)
+
+        location = DonorLocation(
+            donor_id=donor_profile.id,
+            latitude=17.4120,
+            longitude=78.4080,
+            is_current=True,
+        )
+        db.add(location)
+
+        create_notification(
+            db,
+            user_id=user.id,
+            request_id=None,
+            notification_type="SYSTEM",
+            title="Welcome to HemoGO!",
+            message="Your donor account is active and verified. You will receive emergency alerts when matching blood is needed.",
+        )
 
     elif role == "RECIPIENT":
         recipient_profile = RecipientProfile(
@@ -160,9 +186,19 @@ def register(
             blood_group=request.blood_group,
             date_of_birth=request.date_of_birth,
             gender=request.gender,
+            emergency_contact_name=request.emergency_contact_name,
+            emergency_contact_phone=request.emergency_contact_phone,
         )
-
         db.add(recipient_profile)
+
+        create_notification(
+            db,
+            user_id=user.id,
+            request_id=None,
+            notification_type="SYSTEM",
+            title="Welcome to HemoGO!",
+            message="Your recipient profile has been registered. You can submit emergency blood requests anytime.",
+        )
 
     db.commit()
     db.refresh(user)

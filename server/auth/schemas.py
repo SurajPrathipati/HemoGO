@@ -17,6 +17,8 @@ class RegisterRequest(BaseModel):
     blood_group: Optional[str] = None
     date_of_birth: Optional[date] = None
     gender: Optional[str] = None
+    emergency_contact_name: Optional[str] = None
+    emergency_contact_phone: Optional[str] = None
 
 
 class LoginRequest(BaseModel):

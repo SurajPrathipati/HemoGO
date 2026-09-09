@@ -160,7 +160,8 @@ class RequestApproval(Base):
         nullable=True,
     )
 
-    approved_at: Mapped[object] = mapped_column(
+    decided_at: Mapped[object] = mapped_column(
         DateTime,
         nullable=False,
+        server_default=func.current_timestamp(),
     )

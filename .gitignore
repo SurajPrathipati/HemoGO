@@ -1,4 +1,30 @@
+# Environment variables and secrets
 .env
+*.env
+server/.env
+client/.env
+
+# Dependencies
+node_modules/
+client/node_modules/
+server/node_modules/
+
+# Python virtual environments & bytecode
 venv/
+.venv/
+env/
 __pycache__/
 *.pyc
+*.pyo
+*.pyd
+
+# Build outputs
+dist/
+client/dist/
+build/
+
+# OS and IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

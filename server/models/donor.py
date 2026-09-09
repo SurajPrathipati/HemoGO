@@ -111,3 +111,42 @@ class DonorProfile(Base):
         server_default=func.current_timestamp(),
         onupdate=func.current_timestamp(),
     )
+
+
+class DonorLocation(Base):
+    __tablename__ = "donor_locations"
+
+    id: Mapped[int] = mapped_column(
+        BigInteger,
+        primary_key=True,
+        autoincrement=True,
+    )
+
+    donor_id: Mapped[int] = mapped_column(
+        BigInteger,
+        nullable=False,
+    )
+
+    latitude: Mapped[float] = mapped_column(
+        nullable=False,
+    )
+
+    longitude: Mapped[float] = mapped_column(
+        nullable=False,
+    )
+
+    accuracy_meters: Mapped[float | None] = mapped_column(
+        nullable=True,
+    )
+
+    recorded_at: Mapped[object] = mapped_column(
+        DateTime,
+        nullable=False,
+        server_default=func.current_timestamp(),
+    )
+
+    is_current: Mapped[bool] = mapped_column(
+        Boolean,
+        default=True,
+        nullable=False,
+    )
